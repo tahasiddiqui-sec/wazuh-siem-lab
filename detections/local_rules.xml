@@ -1,0 +1,57 @@
+<!-- Local rules -->
+
+<!-- Modify it at your will. -->
+<!-- Copyright (C) 2015, Wazuh Inc. -->
+
+<!--
+  Copied from /var/ossec/etc/rules/local_rules.xml on wazuh-server (Wazuh 4.14), 2026-12-02.
+  Rule XML is unchanged; only these label comments were added.
+  - 100001: stock Wazuh example rule (not written by me). Never triggered in this lab.
+  - 100010: my custom rule, success after repeated SSH failures (Step 11).
+  - 100020: my custom rule, new user crontab file (Step 12 follow-up).
+-->
+
+<!-- STOCK EXAMPLE RULE shipped with Wazuh: not part of my work -->
+<group name="local,syslog,sshd,">
+
+  <!--
+  Dec 10 01:02:02 host sshd[1234]: Failed none for root from 1.1.1.1 port 1066 ssh2
+  -->
+  <rule id="100001" level="5">
+    <if_sid>5716</if_sid>
+    <srcip>1.1.1.1</srcip>
+    <description>sshd: authentication failed from IP 1.1.1.1.</description>
+    <group>authentication_failed,pci_dss_10.2.4,pci_dss_10.2.5,</group>
+  </rule>
+
+</group>
+
+<!-- CUSTOM RULE 100010 (mine): SSH success after 3 failures from the same source IP -->
+<group name="local,syslog,sshd,">
+
+  <rule id="100010" level="12" frequency="3" timeframe="120">
+    <if_sid>5715</if_sid>
+    <if_matched_sid>5760</if_matched_sid>
+    <same_source_ip />
+    <description>sshd: successful login after repeated failed logins from the same source IP (possible brute-force success).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_success,authentication_failures,</group>
+  </rule>
+
+</group>
+
+<!-- CUSTOM RULE 100020 (mine): new user crontab file detected by FIM -->
+<group name="local,syscheck,persistence,">
+
+  <rule id="100020" level="8">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">^/var/spool/cron/crontabs/(?!tmp\.)[^/]+$</field>
+    <description>FIM: user crontab file created (possible cron persistence).</description>
+    <mitre>
+      <id>T1053.003</id>
+    </mitre>
+  </rule>
+
+</group>
